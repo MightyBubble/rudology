@@ -1,0 +1,9 @@
+[package]
+name = "rudology_host_macroquad"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+macroquad.workspace = true
+rudology_render = { path = "../rudology_render" }

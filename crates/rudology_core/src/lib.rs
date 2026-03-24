@@ -1,0 +1,153 @@
+use bevy_ecs::prelude::*;
+
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct DisplayName(pub String);
+
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct Position {
+    pub x: f32,
+    pub y: f32,
+}
+
+impl Position {
+    pub const fn new(x: f32, y: f32) -> Self {
+        Self { x, y }
+    }
+}
+
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct Velocity {
+    pub x: f32,
+    pub y: f32,
+}
+
+impl Velocity {
+    pub const fn new(x: f32, y: f32) -> Self {
+        Self { x, y }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape2d {
+    Rect,
+}
+
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct Renderable {
+    pub shape: Shape2d,
+    pub size: [f32; 2],
+    pub color: [f32; 4],
+}
+
+impl Renderable {
+    pub const fn solid_rect(size: [f32; 2], color: [f32; 4]) -> Self {
+        Self {
+            shape: Shape2d::Rect,
+            size,
+            color,
+        }
+    }
+}
+
+#[derive(Resource, Debug, Clone, Copy, Default, PartialEq)]
+pub struct TickClock {
+    pub tick: u64,
+    pub delta_seconds: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ActorSpec<'a> {
+    pub name: &'a str,
+    pub position: [f32; 2],
+    pub velocity: [f32; 2],
+    pub size: [f32; 2],
+    pub color: [f32; 4],
+}
+
+pub struct SimulationApp {
+    world: World,
+    schedule: Schedule,
+}
+
+impl Default for SimulationApp {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl SimulationApp {
+    pub fn new() -> Self {
+        let mut world = World::new();
+        world.insert_resource(TickClock::default());
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems(movement_system);
+
+        Self { world, schedule }
+    }
+
+    pub fn configure<F>(&mut self, configure: F)
+    where
+        F: FnOnce(&mut World, &mut Schedule),
+    {
+        configure(&mut self.world, &mut self.schedule);
+    }
+
+    pub fn world(&self) -> &World {
+        &self.world
+    }
+
+    pub fn world_mut(&mut self) -> &mut World {
+        &mut self.world
+    }
+
+    pub fn spawn_actor(&mut self, spec: ActorSpec<'_>) -> Entity {
+        self.world
+            .spawn((
+                DisplayName(spec.name.to_owned()),
+                Position::new(spec.position[0], spec.position[1]),
+                Velocity::new(spec.velocity[0], spec.velocity[1]),
+                Renderable::solid_rect(spec.size, spec.color),
+            ))
+            .id()
+    }
+
+    pub fn tick(&mut self, delta_seconds: f32) {
+        let mut clock = self.world.resource_mut::<TickClock>();
+        clock.tick += 1;
+        clock.delta_seconds = delta_seconds.max(0.0);
+        drop(clock);
+
+        self.schedule.run(&mut self.world);
+    }
+}
+
+fn movement_system(clock: Res<TickClock>, mut query: Query<(&mut Position, &Velocity)>) {
+    let dt = clock.delta_seconds;
+    for (mut position, velocity) in &mut query {
+        position.x += velocity.x * dt;
+        position.y += velocity.y * dt;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn simulation_moves_entities_forward() {
+        let mut app = SimulationApp::new();
+        let entity = app.spawn_actor(ActorSpec {
+            name: "runner",
+            position: [0.0, 0.0],
+            velocity: [4.0, 0.0],
+            size: [16.0, 16.0],
+            color: [1.0, 1.0, 1.0, 1.0],
+        });
+
+        app.tick(0.5);
+
+        let position = app.world.get::<Position>(entity).unwrap();
+        assert_eq!(*position, Position::new(2.0, 0.0));
+    }
+}

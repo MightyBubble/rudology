@@ -1,0 +1,9 @@
+[package]
+name = "rudology_render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+bevy_ecs.workspace = true
+rudology_core = { path = "../rudology_core" }

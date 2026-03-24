@@ -1,0 +1,12 @@
+[package]
+name = "rudology_sandbox"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+macroquad.workspace = true
+rudology_core = { path = "../../crates/rudology_core" }
+rudology_gameplay = { path = "../../crates/rudology_gameplay" }
+rudology_host_macroquad = { path = "../../crates/rudology_host_macroquad" }
+rudology_render = { path = "../../crates/rudology_render" }

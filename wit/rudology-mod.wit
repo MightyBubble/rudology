@@ -1,0 +1,12 @@
+package rudology:mod;
+
+interface host {
+    log: func(message: string);
+    spawn-actor: func(name: string, x: f32, y: f32);
+}
+
+world rudology-mod {
+    import host;
+    export init: func();
+    export tick: func(delta-seconds: f32);
+}

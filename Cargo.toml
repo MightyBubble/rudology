@@ -1,0 +1,23 @@
+[workspace]
+members = [
+    "apps/rudology_sandbox",
+    "crates/rudology_core",
+    "crates/rudology_gameplay",
+    "crates/rudology_host_macroquad",
+    "crates/rudology_modding",
+    "crates/rudology_render",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+authors = ["MightyBubble"]
+rust-version = "1.88"
+
+[workspace.dependencies]
+anyhow = "1.0.98"
+bevy_ecs = { version = "0.17.3", default-features = false, features = ["std"] }
+macroquad = "0.4.14"
+serde = { version = "1.0.219", features = ["derive"] }
+wasmtime = { version = "38.0.4", default-features = false, features = ["component-model", "cranelift", "runtime", "std", "wat"] }
