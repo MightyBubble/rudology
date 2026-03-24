@@ -3,7 +3,7 @@ members = [
     "apps/rudology_sandbox",
     "crates/rudology_core",
     "crates/rudology_gameplay",
-    "crates/rudology_host_macroquad",
+    "crates/rudology_host_wgpu",
     "crates/rudology_modding",
     "crates/rudology_render",
 ]
@@ -18,6 +18,9 @@ rust-version = "1.88"
 [workspace.dependencies]
 anyhow = "1.0.98"
 bevy_ecs = { version = "0.17.3", default-features = false, features = ["std"] }
-macroquad = "0.4.14"
+bytemuck = { version = "1.25.0", features = ["derive"] }
+pollster = "0.4.0"
 serde = { version = "1.0.219", features = ["derive"] }
 wasmtime = { version = "38.0.4", default-features = false, features = ["component-model", "cranelift", "runtime", "std", "wat"] }
+wgpu = "29.0.0"
+winit = "0.30.12"

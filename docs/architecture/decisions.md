@@ -4,9 +4,9 @@
 
 Chosen because it is production-proven, standalone, and idiomatic for Rust gameplay code. We want mature scheduling and query ergonomics now, not an ECS research project.
 
-## Renderer Host: `macroquad`
+## Renderer and Native Host: `wgpu` + `winit`
 
-Chosen for the first host because it minimizes setup cost while still giving us desktop and web pathways. Rudology keeps rendering backend-neutral by routing through `rudology_render`, so this is a bootstrap choice, not a permanent lock-in.
+Chosen because Rudology wants web-capable rendering as a first-class long-term architecture concern, not a later rewrite. `rudology_render` stays backend-neutral, while `rudology_host_wgpu` owns only the native shell and GPU upload path.
 
 ## Mod Runtime: `wasmtime`
 
@@ -14,7 +14,7 @@ Chosen because sandboxed components are a better long-term fit than native plugi
 
 ## What We Are Explicitly Deferring
 
-- custom renderer on top of raw `wgpu`
+- browser host wiring on day one
 - editor-first workflow
 - hot native plugin ABI
 - reflection-heavy runtime authoring model

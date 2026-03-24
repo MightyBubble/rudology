@@ -1,53 +1,69 @@
-use macroquad::prelude::*;
-use rudology_core::{ActorSpec, SimulationApp};
-use rudology_gameplay::{Health, install as install_gameplay, queue_damage};
-use rudology_host_macroquad::{default_window_conf, draw_scene};
-use rudology_render::snapshot_from_world;
+use anyhow::Result;
+use rudology_core::{SimulationApp, TickClock};
+use rudology_gameplay::{
+    BattleSummary, MassiveBattleConfig, battle_summary, install as install_gameplay,
+    spawn_massive_battle,
+};
+use rudology_host_wgpu::{HostedApp, run_native};
+use rudology_render::{SceneSnapshot, snapshot_from_world};
 
-fn window_conf() -> Conf {
-    default_window_conf("Rudology Sandbox")
+const FIXED_STEP_SECONDS: f32 = 1.0 / 30.0;
+const MAX_STEPS_PER_FRAME: u32 = 4;
+
+fn main() -> Result<()> {
+    run_native(RtsSandboxApp::new())
 }
 
-#[macroquad::main(window_conf)]
-async fn main() {
-    let mut app = SimulationApp::new();
-    app.configure(install_gameplay);
+struct RtsSandboxApp {
+    simulation: SimulationApp,
+    accumulator_seconds: f32,
+    last_summary: BattleSummary,
+}
 
-    let actor = app.spawn_actor(ActorSpec {
-        name: "prototype-runner",
-        position: [120.0, 160.0],
-        velocity: [80.0, 24.0],
-        size: [56.0, 56.0],
-        color: [0.29, 0.56, 0.95, 1.0],
-    });
-    app.world_mut().entity_mut(actor).insert(Health::new(100));
+impl RtsSandboxApp {
+    fn new() -> Self {
+        let mut simulation = SimulationApp::new();
+        simulation.configure(install_gameplay);
+        spawn_massive_battle(&mut simulation, MassiveBattleConfig::ten_thousand_units());
 
-    loop {
-        if is_key_pressed(KeyCode::Escape) {
-            break;
+        let last_summary = battle_summary(simulation.world());
+
+        Self {
+            simulation,
+            accumulator_seconds: 0.0,
+            last_summary,
         }
-        if is_key_pressed(KeyCode::Space) {
-            queue_damage(app.world_mut(), actor, 5);
+    }
+}
+
+impl HostedApp for RtsSandboxApp {
+    fn title(&self) -> String {
+        let tick = self.simulation.world().resource::<TickClock>().tick;
+        format!(
+            "Rudology Sandbox | 10k RTS Minimal GAS | Tick {} | Alive {} | Blue {} | Red {} | Kills B/R {}/{}",
+            tick,
+            self.last_summary.alive_total,
+            self.last_summary.alive_by_team[0],
+            self.last_summary.alive_by_team[1],
+            self.last_summary.kills_by_team[0],
+            self.last_summary.kills_by_team[1]
+        )
+    }
+
+    fn on_frame(&mut self, frame_delta_seconds: f32) {
+        self.accumulator_seconds += frame_delta_seconds;
+
+        let mut steps = 0;
+        while self.accumulator_seconds >= FIXED_STEP_SECONDS && steps < MAX_STEPS_PER_FRAME {
+            self.simulation.tick(FIXED_STEP_SECONDS);
+            self.accumulator_seconds -= FIXED_STEP_SECONDS;
+            steps += 1;
         }
 
-        let delta_seconds = get_frame_time().min(1.0 / 20.0);
-        app.tick(delta_seconds);
+        self.last_summary = battle_summary(self.simulation.world());
+    }
 
-        clear_background(Color::from_rgba(16, 18, 24, 255));
-
-        let snapshot = snapshot_from_world(app.world_mut());
-        draw_scene(&snapshot);
-
-        let health = app
-            .world()
-            .get::<Health>(actor)
-            .map_or(0, |value| value.current);
-
-        draw_text("Rudology vertical slice", 24.0, 36.0, 32.0, WHITE);
-        draw_text("Space: apply 5 damage", 24.0, 64.0, 24.0, LIGHTGRAY);
-        draw_text("Esc: exit", 24.0, 88.0, 24.0, LIGHTGRAY);
-        draw_text(&format!("Health: {health}"), 24.0, 124.0, 28.0, YELLOW);
-
-        next_frame().await;
+    fn snapshot(&mut self) -> SceneSnapshot {
+        snapshot_from_world(self.simulation.world_mut())
     }
 }

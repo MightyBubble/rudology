@@ -5,8 +5,8 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-macroquad.workspace = true
+anyhow.workspace = true
 rudology_core = { path = "../../crates/rudology_core" }
 rudology_gameplay = { path = "../../crates/rudology_gameplay" }
-rudology_host_macroquad = { path = "../../crates/rudology_host_macroquad" }
+rudology_host_wgpu = { path = "../../crates/rudology_host_wgpu" }
 rudology_render = { path = "../../crates/rudology_render" }

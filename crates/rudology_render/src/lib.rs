@@ -1,37 +1,42 @@
 use bevy_ecs::world::World;
-use rudology_core::{DisplayName, Position, Renderable, Shape2d};
+use rudology_core::{Position, Renderable, WorldSpace};
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct QuadInstance {
+    pub position: [f32; 2],
+    pub size: [f32; 2],
+    pub color: [f32; 4],
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneSnapshot {
-    pub commands: Vec<DrawCommand>,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum DrawCommand {
-    Rect {
-        label: Option<String>,
-        position: [f32; 2],
-        size: [f32; 2],
-        color: [f32; 4],
-    },
+    pub world_size: [f32; 2],
+    pub clear_color: [f32; 4],
+    pub quads: Vec<QuadInstance>,
 }
 
 pub fn snapshot_from_world(world: &mut World) -> SceneSnapshot {
-    let mut query = world.query::<(Option<&DisplayName>, &Position, &Renderable)>();
-    let mut commands = Vec::new();
+    let world_size = world
+        .get_resource::<WorldSpace>()
+        .map(|space| [space.width, space.height])
+        .unwrap_or([2400.0, 1400.0]);
 
-    for (label, position, renderable) in query.iter(world) {
-        match renderable.shape {
-            Shape2d::Rect => commands.push(DrawCommand::Rect {
-                label: label.map(|value| value.0.clone()),
-                position: [position.x, position.y],
-                size: renderable.size,
-                color: renderable.color,
-            }),
-        }
+    let mut query = world.query::<(&Position, &Renderable)>();
+    let mut quads = Vec::new();
+
+    for (position, renderable) in query.iter(world) {
+        quads.push(QuadInstance {
+            position: [position.x, position.y],
+            size: renderable.size,
+            color: renderable.color,
+        });
     }
 
-    SceneSnapshot { commands }
+    SceneSnapshot {
+        world_size,
+        clear_color: [0.05, 0.06, 0.08, 1.0],
+        quads,
+    }
 }
 
 #[cfg(test)]
@@ -48,9 +53,12 @@ mod tests {
             velocity: [0.0, 0.0],
             size: [32.0, 16.0],
             color: [0.5, 0.25, 0.75, 1.0],
+            team: 0,
+            lane: 0,
+            formation_index: 0,
         });
 
         let snapshot = snapshot_from_world(app.world_mut());
-        assert_eq!(snapshot.commands.len(), 1);
+        assert_eq!(snapshot.quads.len(), 1);
     }
 }

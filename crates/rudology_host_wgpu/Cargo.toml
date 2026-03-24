@@ -1,9 +1,13 @@
 [package]
-name = "rudology_host_macroquad"
+name = "rudology_host_wgpu"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-macroquad.workspace = true
+anyhow.workspace = true
+bytemuck.workspace = true
+pollster.workspace = true
 rudology_render = { path = "../rudology_render" }
+wgpu.workspace = true
+winit.workspace = true

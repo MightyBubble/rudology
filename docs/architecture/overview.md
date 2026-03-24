@@ -12,7 +12,7 @@ Rudology is intentionally split into strict layers:
    Converts ECS state into backend-neutral draw commands.
 
 4. `rudology_host_*`
-   Renders draw commands and gathers input on a concrete platform.
+   Owns the event loop, surface lifecycle, swapchain management, and input collection on a concrete platform.
 
 5. `rudology_modding`
    Hosts sandboxed mods through WIT-defined interfaces and Wasmtime.
@@ -34,7 +34,7 @@ The main lesson we are deliberately not copying is host-language assembly loadin
 3. Spawn entities into the ECS world
 4. Tick simulation
 5. Extract a `SceneSnapshot`
-6. Let a host render the snapshot
+6. Let a host-specific renderer upload the snapshot to the GPU and present it
 
 ## Planned Evolution
 

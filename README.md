@@ -12,23 +12,24 @@ Rudology is a Rust-native gameplay framework inspired by Ludots, but rebuilt fro
 ## Selected Stack
 
 - ECS: `bevy_ecs`
-- First renderer host: `macroquad`
+- Renderer and native host: `wgpu` + `winit`
 - Mod runtime: `wasmtime` with the Component Model
 
 These choices are intentional:
 
 - `bevy_ecs` gives us a mature standalone ECS without pulling in the whole Bevy engine.
-- `macroquad` gets a cross-platform visual host running fast, with a much smaller bootstrap burden than a custom `wgpu` renderer.
+- `wgpu` keeps the renderer aligned with a web-capable long-term architecture instead of a prototype-only host.
+- `winit` gives Rudology a proper application shell that can later branch into native and browser-specific frontends.
 - `wasmtime` gives us a credible long-term path for safe sandboxed mods instead of tying the engine to native dynamic libraries.
 
 ## Workspace Layout
 
 - `crates/rudology_core`: simulation app, world state, tick loop, base components
-- `crates/rudology_gameplay`: starter gameplay systems such as health and damage queues
+- `crates/rudology_gameplay`: minimal GAS and large-scale RTS combat systems
 - `crates/rudology_render`: render snapshot extraction from ECS state
-- `crates/rudology_host_macroquad`: first desktop rendering host
+- `crates/rudology_host_wgpu`: `wgpu`/`winit` native host and renderer
 - `crates/rudology_modding`: Wasmtime-backed mod runtime shell
-- `apps/rudology_sandbox`: minimal playable sandbox that proves the stack composes
+- `apps/rudology_sandbox`: a 10k-unit minimal GAS RTS battle sandbox
 - `docs/architecture/`: architecture notes and early decisions
 - `wit/`: WIT contracts for sandboxed mods
 
@@ -44,9 +45,10 @@ cargo run -p rudology_sandbox
 This repository currently establishes the architectural baseline and a compile-ready vertical slice:
 
 - ECS simulation loop
-- starter gameplay extension point
-- render snapshot extraction
-- macroquad host
+- fixed-step-ready gameplay domain boundary
+- minimal GAS with auto-attacks and queued effects
+- large-scale RTS snapshot extraction
+- `wgpu` native rendering host
 - Wasmtime-based mod runtime shell
 
-The next milestone is a true fixed-step scheduler, serializable config pipeline, and a first real WASM mod.
+The next milestone is browser host support, config-driven scenario loading, and a first real WASM combat mod.
